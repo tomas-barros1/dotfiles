@@ -18,9 +18,23 @@ function Get-CachedInit {
   param([string]$Name, [string[]]$InitArgs)
   $exe = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $exe) { return }
-  $cache = Join-Path $cacheDir "$Name-$($InitArgs -join '_').ps1"
+  $cacheName = "$Name-$($InitArgs -join '_')"
+  if ($Name -eq 'starship' -and $InitArgs -contains '--print-full-init') { $cacheName += '-fast' }
+  $cache = Join-Path $cacheDir "$cacheName.ps1"
   if (-not (Test-Path $cache) -or (Get-Item $exe.Source).LastWriteTime -gt (Get-Item $cache).LastWriteTime) {
-    & $exe.Source @InitArgs | Set-Content -Path $cache -Encoding utf8
+    $init = & $exe.Source @InitArgs
+    if ($Name -eq 'starship' -and $InitArgs -contains '--print-full-init') {
+      $content = $init -join [Environment]::NewLine
+      $pattern = '(?ms)^    # Invoke Starship and set continuation prompt\r?\n    Set-PSReadLineOption -ContinuationPrompt \(\r?\n        Invoke-Native -Executable ''[^'']+'' -Arguments @\(\r?\n            "prompt",\r?\n            "--continuation"\r?\n        \)\r?\n    \)'
+      if ($content -match $pattern) {
+        $replacement = '    # Use a static continuation symbol instead of spawning Starship during startup.' + [Environment]::NewLine +
+          '    Set-PSReadLineOption -ContinuationPrompt "`e[90m$([char]0x2219)`e[0m "'
+        $content = [regex]::Replace($content, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $replacement }, 1)
+      }
+      $content | Set-Content -Path $cache -Encoding utf8
+    } else {
+      $init | Set-Content -Path $cache -Encoding utf8
+    }
   }
   $cache
 }
@@ -29,13 +43,34 @@ function Get-CachedInit {
 Remove-Item Alias:cd -Force -ErrorAction SilentlyContinue
 
 if ($f = Get-CachedInit starship 'init', 'powershell', '--print-full-init') { . $f }
-if ($f = Get-CachedInit zoxide 'init', 'powershell') { . $f }
 
-# z e zi vêm do init padrão; cd e cdi usam as mesmas funções.
-if (Get-Command __zoxide_z -ErrorAction SilentlyContinue) {
-  function cd  { __zoxide_z @args }
-  function cdi { __zoxide_zi @args }
+# O init do zoxide custa ~60 ms; carrega só no primeiro uso de cd/cdi/z/zi.
+$script:ZoxideInit = Get-CachedInit zoxide 'init', 'powershell'
+$script:ZoxideReady = $false
+function Initialize-Zoxide {
+  if ($script:ZoxideReady -or -not $script:ZoxideInit) { return }
+  . $script:ZoxideInit
+  $script:ZoxideReady = $true
 }
+if ($script:ZoxideInit) {
+  function cd  { Initialize-Zoxide; __zoxide_z @args }
+  function cdi { Initialize-Zoxide; __zoxide_zi @args }
+  function z   { Initialize-Zoxide; __zoxide_z @args }
+  function zi  { Initialize-Zoxide; __zoxide_zi @args }
+}
+
+# # Prompt do Oh My Posh (tema Catppuccin Mocha, o mesmo do resto do setup).
+# oh-my-posh init pwsh --config "$env:USERPROFILE\.config\oh-my-posh\catppuccin_mocha.omp.json" | Invoke-Expression
+# Enable-PoshStreaming
+
+# Informa ao Windows Terminal o diretório usado pelas ações de duplicar.
+function Invoke-Starship-PreCommand {
+  if ($env:WT_SESSION) {
+    $cwd = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+    $Host.UI.Write("`e]9;9;`"$cwd`"`e\")
+  }
+}
+
 
 Import-Module CompletionPredictor -ErrorAction SilentlyContinue
 $predSource = if (Get-Module CompletionPredictor) { 'HistoryAndPlugin' } else { 'History' }
@@ -150,16 +185,23 @@ $env:FZF_CTRL_T_OPTS = @"
 
 $env:FZF_CTRL_R_OPTS = '--scheme=history --highlight-line'
 
-if ($hasFzf) {
+# O Import-Module do PSFzf custa ~170 ms; carrega só no primeiro Tab/Ctrl+t/Ctrl+r/Alt+c.
+$script:PsFzfReady = $false
+function Initialize-PsFzf {
+  if ($script:PsFzfReady) { return }
   Import-Module PSFzf
   Set-PsFzfOption `
     -PSReadlineChordProvider 'Ctrl+t' `
     -PSReadlineChordReverseHistory 'Ctrl+r' `
     -PSReadlineChordSetLocation 'Alt+c'
+  $script:PsFzfReady = $true
 }
 
-if ($hasFzf -and (Get-Command Invoke-FzfTabCompletion -ErrorAction SilentlyContinue)) {
-  Set-PSReadLineKeyHandler -Key Tab -ScriptBlock { Invoke-FzfTabCompletion }
+if ($hasFzf) {
+  Set-PSReadLineKeyHandler -Key Ctrl+t -ScriptBlock { Initialize-PsFzf; Invoke-FzfPsReadlineHandlerProvider }
+  Set-PSReadLineKeyHandler -Key Ctrl+r -ScriptBlock { Initialize-PsFzf; Invoke-FzfPsReadlineHandlerHistory }
+  Set-PSReadLineKeyHandler -Key Alt+c -ScriptBlock { Initialize-PsFzf; Invoke-FzfPsReadlineHandlerSetLocation }
+  Set-PSReadLineKeyHandler -Key Tab -ScriptBlock { Initialize-PsFzf; Invoke-FzfTabCompletion }
 } else {
   Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
 }
@@ -168,7 +210,7 @@ foreach ($a in 'ls', 'cat', 'gc', 'gp', 'gl') {
   Remove-Item "Alias:$a" -Force -ErrorAction SilentlyContinue
 }
 
-Set-Alias -Name op -Value opencode2.exe
+Set-Alias -Name op -Value opencode.exe
 Set-Alias -Name n -Value nvim.exe
 Set-Alias -Name lg -Value lazygit.exe
 Set-Alias -Name ld -Value lazydocker.exe
@@ -192,6 +234,7 @@ function mkcd { param($Path) New-Item -ItemType Directory -Force -Path $Path | O
 function touch { foreach ($f in $args) { if (Test-Path $f) { (Get-Item $f).LastWriteTime = Get-Date } else { New-Item $f | Out-Null } } }
 
 function nt { wt.exe -w 0 new-tab -d $PWD.Path }
+function nw { wt.exe -w new new-tab -d $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath }
 
 function wsl { if ($args) { wsl.exe @args } else { wsl.exe -d Arch --cd /home/tom } }
 
@@ -210,7 +253,8 @@ function gst  { git.exe status -sb @args }
 function ga   { git.exe add @args }
 function gaa  { git.exe add --all }
 function gc   { git.exe commit -v @args }
-function gcmsg { git.exe commit -m @args }
+function gcm { git.exe commit -m @args }
+function gcl { git.exe clone @args }
 function gco  { git.exe checkout @args }
 function gsw  { git.exe switch @args }
 function gb   { git.exe branch @args }
@@ -218,3 +262,6 @@ function gd   { git.exe diff @args }
 function gp   { git.exe push @args }
 function gl   { git.exe pull @args }
 function glog { git.exe log --oneline --graph --decorate -20 @args }
+
+
+
