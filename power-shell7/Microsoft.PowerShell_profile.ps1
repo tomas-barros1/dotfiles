@@ -238,6 +238,9 @@ function nw { wt.exe -w new new-tab -d $ExecutionContext.SessionState.Path.Curre
 
 function wsl { if ($args) { wsl.exe @args } else { wsl.exe -d Arch --cd /home/tom } }
 
+# Alias precisa ser função para carregar argumentos fixos.
+function wup { winget.exe upgrade --all --accept-package-agreements --accept-source-agreements @args }
+
 function fm {
   $tmp = New-TemporaryFile
   yazi.exe @args --cwd-file="$tmp"

@@ -5,6 +5,26 @@
 [delta]
 	navigate = true
 	dark = true
+	syntax-theme = "Catppuccin Mocha"
+	minus-style = "red bold"
+	plus-style = "green bold"
+	hunk-header-style = "mauve bold"
+	file-style = "teal bold"
+	file-header-style = "teal bold"
+	meta-style = "blue"
+	navigate-style = "lavender"
+	commit-style = "blue bold"
+	org-name-style = "blue bold"
+	email-style = "blue bold"
+	diff-highlight-style = "red"
+	decorations = "[+-]"
+	side-by-side = false
+	zero-style = "surface1"
+	path-style = "teal"
+	[delta "plus-style"]
+		syntax = "green bold"
+	[delta "minus-style"]
+		syntax = "red bold"
 [merge]
 	conflictStyle = zdiff3
 [user]
