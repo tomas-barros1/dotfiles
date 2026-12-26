@@ -2,6 +2,7 @@ local colors = require("catppuccin")
 
 hl.config({
 	general = {
+		allow_tearing = false,
 		border_size = 3,
 		resize_on_border = true,
 		gaps_in = 4,

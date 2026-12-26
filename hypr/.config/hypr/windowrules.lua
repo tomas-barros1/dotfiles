@@ -1,4 +1,3 @@
--- System
 hl.window_rule({
 	name = "xdg-desktop-portal-gtk",
 	match = { class = "^(xdg-desktop-portal-gtk)$" },
