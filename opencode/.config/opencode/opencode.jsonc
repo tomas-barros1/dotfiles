@@ -1,26 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
-
-  // LSP + formatadores embutidos (prettier/gofmt/rustfmt/ruff quando existirem)
-  "lsp": {
-    "ols": {
-      "command": ["ols"],
-      "extensions": [".odin"],
-      "env": {
-        "ODIN_ROOT": "C:/Users/Tom/scoop/apps/odin-nightly/current"
-      }
-    }
-  },
+  "lsp": true,
   "formatter": true,
-
-  // Undo/revert por snapshot do workspace
   "snapshots": true,
-
-  // O CLAUDE.md global do ~/.claude já é lido como fallback; isto traz junto o
-  // RTK.md que ele importa com @RTK.md (essa sintaxe de import não existe aqui).
-  "instructions": ["~/.claude/RTK.md"],
-
-  // Menos ruído do watcher em pastas geradas
+  "instructions": [
+    "~/.claude/RTK.md"
+  ],
   "watcher": {
     "ignore": [
       "**/node_modules/**",
@@ -30,17 +15,12 @@
       "**/target/**",
     ],
   },
-
-  // Compactação automática um pouco antes do limite
   "compaction": {
     "auto": true,
     "buffer": "15%",
   },
-
   "experimental": {
-    // dá ao agente uma tool de todo list em tarefas longas
     "todo": true,
-    // permite subagente chamar subagente (default é 1)
     "subagent_depth": 2,
   },
 }

@@ -40,6 +40,7 @@
     "icon": true,
     "icon-size": 16
   },
+  // Bandeja
   "group/tray-wrap": {
     "orientation": "horizontal",
     "modules": [
@@ -50,6 +51,7 @@
     "spacing": 24,
     "icon-size": 15
   },
+  // Grupo de sistema
   "group/system": {
     "orientation": "horizontal",
     "modules": [
@@ -116,7 +118,7 @@
     "return-type": "json",
     "hide-empty-text": true
   },
-  // Relógio — módulo em destaque (accent) da barra
+  // Relógio
   "clock": {
     "interval": 1,
     "format": " {:L%A %d %H:%M}",

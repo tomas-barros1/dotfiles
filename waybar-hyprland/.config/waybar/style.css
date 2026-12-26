@@ -27,7 +27,7 @@ tooltip label {
   color: @text;
 }
 
-/* ── Workspaces (pill / capsule style) ─── */
+/* ── Workspaces ───────────────────────── */
 #workspaces {
   background-color: @surface1;
   padding: 0 4px;
@@ -75,17 +75,7 @@ tooltip label {
   padding: 0 14px;
 }
 
-/* ── Grupos (lado direito) ───────────────
-   Módulos relacionados compartilham UMA
-   cápsula em vez de uma caixa cada um,
-   o que reduz ruído visual.
-
-   IMPORTANTE: cada módulo dentro de um
-   group fica embrulhado numa camada extra
-   chamada "widget" pelo próprio Waybar —
-   por isso o seletor precisa passar por
-   ela (#system > widget > #modulo), e não
-   ir direto (#system > #modulo).         */
+/* ── Grupos ───────────────────────────── */
 #system,
 #tray-wrap {
   background-color: @surface1;
@@ -94,22 +84,31 @@ tooltip label {
   padding: 0;
 }
 
-#system > widget > #pulseaudio,
-#system > widget > #custom-brightness,
-#system > widget > #network,
-#system > widget > #custom-weather {
+/* Espaçamento uniforme entre módulos */
+#system>widget {
+  padding: 0 10px;
+  margin: 0;
   background-color: transparent;
-  padding: 0 12px;
+  border-radius: 0;
+}
+
+/* Remove padding interno dos módulos */
+#system>widget>#pulseaudio,
+#system>widget>#custom-brightness,
+#system>widget>#network,
+#system>widget>#custom-weather {
+  background-color: transparent;
+  padding: 0;
   margin: 0;
   border-radius: 0;
 }
 
-/* separador sutil entre módulos do grupo */
-#system > widget:not(:first-child) {
+/* Separadores entre módulos */
+#system>widget:not(:first-child) {
   border-left: 1px solid @surface2;
 }
 
-/* Relógio */
+/* ── Relógio ──────────────────────────── */
 #clock {
   background-color: @mauve;
   color: @crust;
@@ -120,7 +119,7 @@ tooltip label {
   border-radius: 10px;
 }
 
-/* ── Cores individuais (dentro do grupo) ─ */
+/* ── Cores individuais ───────────────── */
 #custom-weather {
   color: @yellow;
 }
@@ -154,17 +153,17 @@ tooltip label {
   padding: 0 12px;
 }
 
-#tray > .passive {
+#tray>.passive {
   -gtk-icon-effect: dim;
 }
 
-#tray > .needs-attention {
+#tray>.needs-attention {
   -gtk-icon-effect: highlight;
   background-color: @red;
   border-radius: 6px;
 }
 
-/* ── Hover geral (grupos e módulos soltos) */
+/* ── Hover ────────────────────────────── */
 #system:hover,
 #tray-wrap:hover,
 #window:hover {

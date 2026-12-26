@@ -103,7 +103,8 @@
   },
   "context_servers": {
     "ai-memory": {
-      "url": "http://127.0.0.1:49374/mcp"
+      "command": "/usr/bin/ai-memory",
+      "args": ["mcp-bridge", "--no-session-id", "--server-url", "http://127.0.0.1:49374/mcp"]
     }
   },
 }

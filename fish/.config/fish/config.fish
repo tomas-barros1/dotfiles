@@ -25,30 +25,47 @@ set -gx FZF_CTRL_T_OPTS "\
 --preview 'bat -n --theme=\"Catppuccin Mocha\" --color=always {}' \
 --bind 'ctrl-/:change-preview-window(down|hidden)'"
 
-function __fish_init --on-event fish_prompt --description 'lazy: zoxide+fzf no 1º prompt'
-    functions --erase __fish_init
-    set -l cache $HOME/.cache/fish/init.fish
-    if not test -s $cache
-        command mkdir -p (path dirname $cache)
-        begin
-            command -q zoxide; and zoxide init fish
-            command -q fzf; and fzf --fish
-        end >$cache
-    end
-    source $cache
-end
+if status is-interactive
+    fish_config theme choose catppuccin-mocha
 
-function __mise_init --on-event fish_prompt --description 'lazy: carrega mise no 1º prompt'
-    functions --erase __mise_init
-    command -q mise; or return
-    set -l cache $HOME/.cache/fish/mise.fish
-    if not test -s $cache
-        mise activate fish >$cache 2>/dev/null
-    end
-    source $cache
-end
+    set -l cache_root $HOME/.cache
+    set -q XDG_CACHE_HOME; and set cache_root $XDG_CACHE_HOME
+    set -l cache_dir $cache_root/fish/init
+    mkdir -p $cache_dir
 
-function fish-cache-refresh --description 'força regeneração dos caches de init (zoxide/fzf/mise)'
-    rm -f $HOME/.cache/fish/init.fish $HOME/.cache/fish/mise.fish
-    exec fish
+    # zoxide (cached)
+    if type -q zoxide
+        set -l cache $cache_dir/zoxide.fish
+        if not test -f $cache; or test (command -s zoxide) -nt $cache
+            zoxide init fish > $cache
+        end
+        source $cache
+    end
+
+    # fzf (cached)
+    if type -q fzf
+        set -l cache $cache_dir/fzf.fish
+        if not test -f $cache; or test (command -s fzf) -nt $cache
+            fzf --fish > $cache
+        end
+        source $cache
+    end
+
+    # starship (cached)
+    if type -q starship
+        set -l cache $cache_dir/starship.fish
+        if not test -f $cache; or test (command -s starship) -nt $cache
+            starship init fish > $cache
+        end
+        source $cache
+    end
+
+    # mise (cached)
+    if type -q mise
+        set -l cache $cache_dir/mise.fish
+        if not test -f $cache; or test (command -s mise) -nt $cache
+            mise activate fish > $cache
+        end
+        source $cache
+    end
 end
