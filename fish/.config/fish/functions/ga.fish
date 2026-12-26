@@ -1,3 +1,3 @@
-function ga --wraps='git add .' --description 'alias ga=git add .'
-    git add . $argv
+function ga --wraps='git add' --description 'git add'
+    git add $argv
 end
