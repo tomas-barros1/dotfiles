@@ -85,26 +85,19 @@ tooltip label {
 }
 
 /* Espaçamento uniforme entre módulos */
-#system>widget {
-  padding: 0 10px;
-  margin: 0;
+#pulseaudio,
+#custom-brightness,
+#network,
+#custom-weather {
   background-color: transparent;
-  border-radius: 0;
-}
-
-/* Remove padding interno dos módulos */
-#system>widget>#pulseaudio,
-#system>widget>#custom-brightness,
-#system>widget>#network,
-#system>widget>#custom-weather {
-  background-color: transparent;
-  padding: 0;
+  padding: 0 12px;
   margin: 0;
-  border-radius: 0;
 }
 
 /* Separadores entre módulos */
-#system>widget:not(:first-child) {
+#custom-brightness,
+#network,
+#custom-weather {
   border-left: 1px solid @surface2;
 }
 

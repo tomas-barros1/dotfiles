@@ -1,38 +1,42 @@
-local home = os.getenv("HOME")
+local home = assert(os.getenv("HOME"))
+
 local mod = "SUPER"
-local app = ""
+local shift = mod .. " + SHIFT"
 local terminal = "xdg-terminal-exec"
+
+local function quote(path)
+	return ("%q"):format(path)
+end
 
 -- Apps
 hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(terminal .. " -- tmux"))
-hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("nc -U /run/user/1000/walker/walker.sock"))
-hl.bind(mod .. " + B", hl.dsp.exec_cmd(app .. "helium-browser"))
--- hl.bind(mod .. " + E", hl.dsp.exec_cmd(app .. "gio open " .. home))
-hl.bind(mod .. " + E", hl.dsp.exec_cmd(terminal .. " -- yazi"))
-hl.bind(mod .. " + I", hl.dsp.exec_cmd(app .. home .. "/.local/share/JetBrains/Toolbox/apps/intellij-idea/bin/idea"))
-hl.bind(mod .. " + H", hl.dsp.exec_cmd(terminal .. " -- sh -lc 'cd " .. home .. "/.config/hypr && exec nvim'"))
-hl.bind(mod .. " + V", hl.dsp.exec_cmd(app .. "walker -m clipboard"))
-hl.bind(mod .. " + PERIOD", hl.dsp.exec_cmd(app .. "walker -m symbols"))
-hl.bind(mod .. " + D", hl.dsp.exec_cmd(app .. home .. "/.local/scripts/powermenu.sh"))
-hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(terminal .. " -- " .. "systemctl-tui"))
-hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd(app .. "waypaper_rs"))
-hl.bind(mod .. " + S", hl.dsp.exec_cmd(app .. "steam"))
 hl.bind(
-	mod .. " + K",
-	hl.dsp.exec_cmd(app .. [[sh -c 'pgrep -x sunsetr > /dev/null && pkill sunsetr || exec sunsetr']])
+	mod .. " + SPACE",
+	hl.dsp.exec_cmd("nc -U " .. quote(assert(os.getenv("XDG_RUNTIME_DIR")) .. "/walker/walker.sock"))
 )
+hl.bind(mod .. " + B", hl.dsp.exec_cmd("helium-browser"))
+hl.bind(mod .. " + E", hl.dsp.exec_cmd("gio open " .. quote(home)))
+hl.bind(mod .. " + I", hl.dsp.exec_cmd(quote(home .. "/.local/share/JetBrains/Toolbox/apps/intellij-idea/bin/idea")))
+hl.bind(
+	mod .. " + H",
+	hl.dsp.exec_cmd(terminal .. " -- sh -lc 'cd " .. quote(home .. "/.config/hypr") .. " && exec nvim'")
+)
+hl.bind(mod .. " + V", hl.dsp.exec_cmd("walker -m clipboard"))
+hl.bind(mod .. " + PERIOD", hl.dsp.exec_cmd("walker -m symbols"))
+hl.bind(mod .. " + D", hl.dsp.exec_cmd(quote(home .. "/.local/scripts/powermenu.sh")))
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(terminal .. " -- systemctl-tui"))
+hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("waypaper"))
+hl.bind(mod .. " + S", hl.dsp.exec_cmd("steam"))
+hl.bind(mod .. " + K", hl.dsp.exec_cmd("sh -c 'pgrep -x sunsetr >/dev/null && pkill sunsetr || exec sunsetr'"))
 hl.bind(mod .. " + T", hl.dsp.exec_cmd(terminal .. " -- btop"))
-hl.bind(mod .. " + Z", hl.dsp.exec_cmd(app .. "zeditor"))
+hl.bind(mod .. " + Z", hl.dsp.exec_cmd("zeditor"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd(terminal .. " -- nvim"))
 
 -- Screenshots
-hl.bind("PRINT", hl.dsp.exec_cmd(app .. "flameshot gui -p " .. home .. "/Screenshots -c"))
-hl.bind(mod .. " + PRINT", hl.dsp.exec_cmd(app .. "hyprshot -m window"))
-hl.bind(
-	mod .. " + SHIFT + T",
-	hl.dsp.exec_cmd(app .. [[sh -c 'grim -g "$(slurp)" - | tesseract stdin stdout -l por | wl-copy']])
-)
+hl.bind("PRINT", hl.dsp.exec_cmd("flameshot gui -p " .. quote(home .. "/Imagens") .. " -c"))
+hl.bind(mod .. " + PRINT", hl.dsp.exec_cmd("hyprshot -m window"))
+hl.bind(shift .. " + T", hl.dsp.exec_cmd([[sh -c 'grim -g "$(slurp)" - | tesseract stdin stdout -l por | wl-copy']]))
 
 -- Window management
 hl.bind(mod .. " + W", hl.dsp.window.close())
@@ -46,25 +50,20 @@ hl.bind(mod .. " + F11", hl.dsp.window.fullscreen())
 -- Layout
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
 
--- Toggle layout scrolling/dwindle na workspace atual
-local scroll_state = {} -- workspace.id -> true (scrolling) | false/nil (dwindle)
-
 hl.bind(mod .. " + L", function()
 	local workspace = hl.get_active_workspace()
 	if not workspace then
 		return
 	end
 
-	local using_scrolling = not scroll_state[workspace.id]
-	scroll_state[workspace.id] = using_scrolling
-
+	local scrolling = workspace.tiled_layout ~= "scrolling"
 	hl.workspace_rule({
-		workspace = tostring(workspace.id),
-		layout = using_scrolling and "scrolling" or "dwindle",
+		workspace = workspace.addressable_name,
+		layout = scrolling and "scrolling" or "dwindle",
 	})
-
-	local label = using_scrolling and "Scrolling" or "Dwindle"
-	hl.exec_cmd(string.format('notify-send "Workspace %d" "Layout: %s"', workspace.id, label))
+	hl.exec_cmd(
+		('notify-send "Workspace %s" "Layout: %s"'):format(workspace.name, scrolling and "Scrolling" or "Dwindle")
+	)
 end)
 
 -- Mouse interactions
@@ -74,21 +73,16 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Session control
 hl.bind(mod .. " + M", hl.dsp.exit())
 
--- Focus navigation
-hl.bind(mod .. " + left", hl.dsp.focus({ direction = "left" }))
-hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mod .. " + up", hl.dsp.focus({ direction = "up" }))
-hl.bind(mod .. " + down", hl.dsp.focus({ direction = "down" }))
-
-hl.bind(mod .. " + SHIFT + left", hl.dsp.window.swap({ direction = "left" }))
-hl.bind(mod .. " + SHIFT + right", hl.dsp.window.swap({ direction = "right" }))
-hl.bind(mod .. " + SHIFT + up", hl.dsp.window.swap({ direction = "up" }))
-hl.bind(mod .. " + SHIFT + down", hl.dsp.window.swap({ direction = "down" }))
+-- Focus and swap navigation
+for _, direction in ipairs({ "left", "right", "up", "down" }) do
+	hl.bind(mod .. " + " .. direction, hl.dsp.focus({ direction = direction }))
+	hl.bind(shift .. " + " .. direction, hl.dsp.window.swap({ direction = direction }))
+end
 
 -- Workspaces
 for i = 1, 9 do
 	hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
-	hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+	hl.bind(shift .. " + " .. i, hl.dsp.window.move({ workspace = i }))
 end
 
 -- Resize
@@ -105,7 +99,7 @@ hl.bind(
 )
 hl.bind(mod .. " + 0", hl.dsp.window.resize({ x = 900, y = 600 }))
 
--- Media / Volume
+-- Volume and media
 hl.bind(
 	"XF86AudioRaiseVolume",
 	hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%"),
